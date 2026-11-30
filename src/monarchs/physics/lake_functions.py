@@ -211,7 +211,6 @@ def lake_formation(cell, dt, LW_in, SW_in, T_air, p_air, T_dp, T_rock, wind, tog
         new_mass = calc_mass_sum(cell)
         assert abs(original_mass - new_mass) < 1.5 * 10**-7
         air[i] = 1 - cell["Sfrac"][i] - cell["Lfrac"][i]
-    cell["vertical_profile"] = np.linspace(0, cell["firn_depth"], cell["vert_grid"])
     x = cell["firn_temperature"]
     dz_box = compute_box_dz(cell["vertical_profile"])
     SW_abs = np.zeros(cell["vert_grid"])  # no SW penetrates firn beneath a forming lake
