@@ -52,8 +52,8 @@ def initialise_iceshelf(
     lat=0,
     lon=0,
     numba=False,
-    size_dx=250,
-    size_dy=250,
+    size_dx=2500,
+    size_dy=2500,
 ):
     """
     Initialize a NumPy structured array representing the ice shelf.

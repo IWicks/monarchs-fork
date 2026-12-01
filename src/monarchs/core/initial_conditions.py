@@ -264,8 +264,8 @@ def create_model_grid(
         use_numba=False,
         lats=np.array([np.nan]),
         lons=np.array([np.nan]),
-        size_dx=250.0,
-        size_dy=250.0,
+        size_dx=2500.0,
+        size_dy=2500.0,
 ):
     """
     Creates the model grid by initializing the ice shelf with the provided parameters.
