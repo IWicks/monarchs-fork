@@ -22,11 +22,11 @@ from netCDF4 import Dataset
 from monarchs.core import configuration, initial_conditions, setup_met_data
 from monarchs.core.dump_model_state import dump_state, reload_from_dump
 from monarchs.core.model_output import setup_output, update_model_output
-from monarchs.core.utils import get_2d_grid, calc_grid_mass, check_grid_correctness
+from monarchs.core.utils import get_2d_grid, calc_grid_mass, check_grid_correctness, calc_mass_sum
 from monarchs.met_data.met_data_grid import initialise_met_data, get_spec
 from monarchs.physics import lateral_functions
 from monarchs.rock_view.import_T_rock import load_T_rock
-
+import csv # Remove after conservation testing
 
 
 def setup_toggle_dict(model_setup):
@@ -462,6 +462,14 @@ def main(model_setup, grid):
 
         lat_start = time.perf_counter()
         if model_setup.lateral_movement_toggle:
+            
+            # Remove below after conservation testing
+            mass_before = np.zeros((model_setup.row_amount, model_setup.col_amount))
+            for row in range(model_setup.row_amount):
+                for col in range(model_setup.col_amount):
+                    if grid[row][col]["valid_cell"]:
+                        mass_before[row][col] = calc_mass_sum(grid[row][col])
+                        
             print("Moving water laterally...")
             grid, current_iteration_outwater = lateral_functions.move_water(
                 grid,
@@ -476,6 +484,44 @@ def main(model_setup, grid):
             )
             if model_setup.catchment_outflow:
                 catchment_outflow += current_iteration_outwater
+            
+            # Remove below after conservation testing
+            mass_after = np.zeros((model_setup.row_amount, model_setup.col_amount))
+            for row in range(model_setup.row_amount):
+                for col in range(model_setup.col_amount):
+                    if grid[row][col]["valid_cell"]:
+                        mass_after[row][col] = calc_mass_sum(grid[row][col])
+                        
+            # Remove below after conservation testing
+            change = mass_after - mass_before
+            grid_residual = change.sum()
+            n_changed = np.count_nonzero(abs(change) > 1e-5)
+            max_abs_change = abs(change).max()
+            daily_row = [day, mass_before.sum(), mass_after.sum(), grid_residual, current_iteration_outwater, n_changed, max_abs_change]
+            
+            # Remove below after conservation testing
+            write_header = not os.path.exists("mass_conservation_water.csv")
+            with open("mass_conservation_water.csv", 'a', newline='') as csvfile:
+                writer = csv.writer(csvfile)
+                fieldnames = ["day", "grid mass before", "grid mass after", "grid residual", "outflow", "no. of cells above threshold", "max mass diff"]
+                if write_header:
+                    writer.writerow(fieldnames)
+                writer.writerow(daily_row)
+               
+            # Remove below after conservation testing
+            cell_rows = []
+            for row in range(model_setup.row_amount):
+                for col in range(model_setup.col_amount):
+                    if grid[row][col]["valid_cell"]:
+                        cell_rows.append([day, row, col, mass_before[row][col], mass_after[row][col]])
+            write_header = not os.path.exists("mass_conservation_water_cells.csv")
+            with open("mass_conservation_water_cells.csv", 'a', newline='') as csvfile:
+                writer = csv.writer(csvfile)
+                fieldnames = ["day", "row", "col", "cell mass before", "cell mass after"]
+                if write_header:
+                    writer.writerow(fieldnames)
+                writer.writerows(cell_rows)
+            
         lat_end = time.perf_counter()
         start = time.perf_counter()
         check_grid_correctness(grid)

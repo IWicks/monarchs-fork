@@ -70,10 +70,11 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
         raise ValueError("NaN in firn temperature")
     cell["t_step"] = 1
     cell["daily_melt"] = 0.0
-    
-    mass_before = utils.calc_mass_sum(cell) # Remove after mass conservation testing
+    rows = [] # Remove after conservation testing
     
     for t_step in range(t_steps_per_day):
+        
+        mass_before = utils.calc_mass_sum(cell) # Remove after conservation testing
         
         if cell["lake_depth"] == 0:
             cell["lake"] = False
@@ -207,18 +208,22 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
             cell["Sfrac"] * cell["rho_ice"] + cell["Lfrac"] * cell["rho_water"]
         )
         
-        mass_after = utils.calc_mass_sum(cell) # Remove after mass conservation testing
+        mass_after = utils.calc_mass_sum(cell) # Remove after conservation testing
+        rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], mass_before,
+                         mass_after, met_data["snowfall"][t_step], met_data["snow_dens"][t_step], cell["RVf"]])
         
-        # Remove below after mass conservation testing
-        write_header = not os.path.exists("mass_conservation.csv")
-        with open("mass_conservation.csv", 'a', newline='') as csvfile:
-            writer = csv.writer(csvfile)
-            fieldnames = ["day", "timestep", "mass before", "mass after", "precipitation"]
-            if write_header:
-                writer.writerow(fieldnames)
-            writer.writerow([cell["day"], cell["t_step"], mass_before, mass_after, met_data["snowfall"][t_step]])
 
         cell["t_step"] += 1
+        
+    # Remove below after conservation testing
+    write_header = not os.path.exists("mass_conservation.csv")
+    with open("mass_conservation.csv", 'a', newline='') as csvfile:
+        writer = csv.writer(csvfile)
+        fieldnames = ["row", "column", "day", "timestep", "mass before", "mass after", "precipitation",
+                      "snow density", "RVf"]
+        if write_header:
+            writer.writerow(fieldnames)
+        writer.writerows(rows)
 
     cell["day"] += 1
 
