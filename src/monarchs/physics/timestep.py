@@ -210,7 +210,8 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
         
         mass_after = utils.calc_mass_sum(cell) # Remove after conservation testing
         rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], mass_before,
-                         mass_after, met_data["snowfall"][t_step], met_data["snow_dens"][t_step], cell["RVf"]])
+                         mass_after, met_data["snowfall"][t_step], met_data["snow_dens"][t_step],
+                         cell["rho_water"], cell["RVf"]])
         
 
         cell["t_step"] += 1
@@ -220,7 +221,7 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
     with open("mass_conservation.csv", 'a', newline='') as csvfile:
         writer = csv.writer(csvfile)
         fieldnames = ["row", "column", "day", "timestep", "mass before", "mass after", "precipitation",
-                      "snow density", "RVf"]
+                      "snow density", "water density", "RVf"]
         if write_header:
             writer.writerow(fieldnames)
         writer.writerows(rows)
