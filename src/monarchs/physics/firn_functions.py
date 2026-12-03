@@ -12,6 +12,10 @@ from monarchs.core import utils
 from monarchs.core.nonuniform_grid import compute_box_dz, compute_box_edges, generate_nonuniform_depth_scalar
 from monarchs.physics.beers_law import sw_penetration
 
+# Remove after debugging
+import os
+import csv
+
 MAX_PHYS_DHDT = 1.0 # m per timestep, deliberately extreme value to catch unphysical melt events
 
 def firn_column(
@@ -82,6 +86,8 @@ def firn_column(
     heateqn_solver = 'hybr'
     x = cell["firn_temperature"]
     #x = np.clip(x, 0, 273.15)
+    
+    rows = [] # Remove after debugging
 
     # Compute variables needed for non-uniform grid calculations
     alpha = surface_fluxes.sfc_albedo(cell["melt"], cell["exposed_water"], cell["lid"], cell["lake"],
@@ -153,6 +159,21 @@ def firn_column(
         
     cell["rho"] = cell["Sfrac"] * cell["rho_ice"] + cell["Lfrac"] * cell["rho_water"]
     new_mass = utils.calc_mass_sum(cell)
+    
+    # Remove after debugging
+    rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
+                         new_mass, cell["firn_temperature"], cell["RVf"], cell["Sfrac"],
+                         cell["Lfrac"]])
+    
+    # Remove below after debugging
+    write_header = not os.path.exists("mass_assert_debug.csv")
+    with open("mass_assert_debug.csv", 'a', newline='') as csvfile:
+        writer = csv.writer(csvfile)
+        fieldnames = ["row", "column", "day", "timestep", "original mass", "new mass", "firn T",
+                      "RVf", "Sfrac", "Lfrac"]
+        if write_header:
+            writer.writerow(fieldnames)
+        writer.writerows(rows)
     
     assert abs(original_mass - new_mass) < 1.5 * 10**-7
     return root0
