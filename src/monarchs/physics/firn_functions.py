@@ -161,19 +161,20 @@ def firn_column(
     new_mass = utils.calc_mass_sum(cell)
     
     # Remove after debugging
-    rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
-                         new_mass, cell["firn_temperature"], cell["RVf"], cell["Sfrac"],
-                         cell["Lfrac"]])
+    if cell["row"] == 4 and cell["column"] == 9:
+        rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
+                             new_mass, cell["firn_temperature"][0], cell["RVf"], cell["Sfrac"][0],
+                             cell["Lfrac"][0]])
     
-    # Remove below after debugging
-    write_header = not os.path.exists("mass_assert_debug.csv")
-    with open("mass_assert_debug.csv", 'a', newline='') as csvfile:
-        writer = csv.writer(csvfile)
-        fieldnames = ["row", "column", "day", "timestep", "original mass", "new mass", "firn T",
-                      "RVf", "Sfrac", "Lfrac"]
-        if write_header:
-            writer.writerow(fieldnames)
-        writer.writerows(rows)
+        # Remove below after debugging
+        write_header = not os.path.exists("mass_assert_debug.csv")
+        with open("mass_assert_debug.csv", 'a', newline='') as csvfile:
+            writer = csv.writer(csvfile)
+            fieldnames = ["row", "column", "day", "timestep", "original mass", "new mass", "surface firn T",
+                          "RVf", "surface Sfrac", "surface Lfrac"]
+            if write_header:
+                writer.writerow(fieldnames)
+            writer.writerows(rows)
     
     assert abs(original_mass - new_mass) < 1.5 * 10**-7
     return root0
