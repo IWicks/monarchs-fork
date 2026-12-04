@@ -260,6 +260,26 @@ def regrid_after_melt(cell, height_change, lake=False):
             excess_water = cell["Lfrac"][0] + cell["Sfrac"][0] - 1
             cell["lake_depth"] += excess_water * new_box_widths[0]
             cell["Lfrac"][0] = 1 - cell["Sfrac"][0]
+            
+            # Remove after debugging
+            new_mass = utils.calc_mass
+            diff = new_mass - original_mass
+            if not (abs(diff) < 1.5e-7):
+                rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
+                                     new_mass, cell["RVf"], cell["firn_depth"], cell["lake_depth"], cell["dHdt"]])
+            
+                # Remove below after debugging
+                write_header = not os.path.exists("mass_assert_debug.csv")
+                with open("mass_assert_debug.csv", 'a', newline='') as csvfile:
+                    writer = csv.writer(csvfile)
+                    fieldnames = ["row", "column", "day", "timestep", "original mass", "new mass", "firn depth",
+                                  "lake_depth", "RVf", "dHdt"]
+                    if write_header:
+                        writer.writerow(fieldnames)
+                    writer.writerows(rows)
+                
+                raise AssertionError("regrid_after_melt mass assert failed, mass diff = ", diff)
+            
         assert abs(utils.calc_mass_sum(cell) - original_mass) < 1.5 * 10**-7
 
     if np.isnan(cell["firn_temperature"]).any():
@@ -286,25 +306,7 @@ def regrid_after_melt(cell, height_change, lake=False):
     
     cell["vertical_profile"] = new_vertical_profile
     
-    # Remove after debugging
-    new_mass = utils.calc_mass
-    diff = new_mass - original_mass
-    if not (abs(diff) < 1.5e-7):
-        rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
-                             new_mass, cell["RVf"], cell["firn_depth"], cell["lake_depth"], cell["dHdt"]])
-    
-        # Remove below after debugging
-        write_header = not os.path.exists("mass_assert_debug.csv")
-        with open("mass_assert_debug.csv", 'a', newline='') as csvfile:
-            writer = csv.writer(csvfile)
-            fieldnames = ["row", "column", "day", "timestep", "original mass", "new mass", "firn depth",
-                          "lake_depth", "RVf", "dHdt"]
-            if write_header:
-                writer.writerow(fieldnames)
-            writer.writerows(rows)
-        
-        raise AssertionError("regrid_after_melt mass assert failed, mass diff = ", diff)
-    #assert abs(utils.calc_mass_sum(cell) - original_mass) < 1.5 * 10**-7
+    assert abs(utils.calc_mass_sum(cell) - original_mass) < 1.5 * 10**-7
 
 
 def calc_height_change(cell, timestep, LW_in, SW_in, T_air, p_air, T_dp, T_rock, wind, surf_T,
