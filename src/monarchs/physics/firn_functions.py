@@ -262,7 +262,7 @@ def regrid_after_melt(cell, height_change, lake=False):
             cell["Lfrac"][0] = 1 - cell["Sfrac"][0]
             
             # Remove after debugging
-            new_mass = utils.calc_mass
+            new_mass = utils.calc_mass_sum(cell)
             diff = new_mass - original_mass
             if not (abs(diff) < 1.5e-7):
                 rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
@@ -280,7 +280,7 @@ def regrid_after_melt(cell, height_change, lake=False):
                 
                 raise AssertionError("regrid_after_melt mass assert failed, mass diff = ", diff)
             
-        assert abs(utils.calc_mass_sum(cell) - original_mass) < 1.5 * 10**-7
+        #assert abs(utils.calc_mass_sum(cell) - original_mass) < 1.5 * 10**-7
 
     if np.isnan(cell["firn_temperature"]).any():
         print(cell["firn_temperature"])
