@@ -86,8 +86,6 @@ def firn_column(
     heateqn_solver = 'hybr'
     x = cell["firn_temperature"]
     #x = np.clip(x, 0, 273.15)
-    
-    rows = [] # Remove after debugging
 
     # Compute variables needed for non-uniform grid calculations
     alpha = surface_fluxes.sfc_albedo(cell["melt"], cell["exposed_water"], cell["lid"], cell["lake"],
@@ -160,22 +158,6 @@ def firn_column(
     cell["rho"] = cell["Sfrac"] * cell["rho_ice"] + cell["Lfrac"] * cell["rho_water"]
     new_mass = utils.calc_mass_sum(cell)
     
-    # Remove after debugging
-    if cell["row"] == 4 and cell["column"] == 9:
-        rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
-                             new_mass, cell["firn_temperature"][0], cell["RVf"], cell["Sfrac"][0],
-                             cell["Lfrac"][0]])
-    
-        # Remove below after debugging
-        write_header = not os.path.exists("mass_assert_debug.csv")
-        with open("mass_assert_debug.csv", 'a', newline='') as csvfile:
-            writer = csv.writer(csvfile)
-            fieldnames = ["row", "column", "day", "timestep", "original mass", "new mass", "surface firn T",
-                          "RVf", "surface Sfrac", "surface Lfrac"]
-            if write_header:
-                writer.writerow(fieldnames)
-            writer.writerows(rows)
-    
     assert abs(original_mass - new_mass) < 1.5 * 10**-7
     return root0
 
@@ -210,6 +192,8 @@ def regrid_after_melt(cell, height_change, lake=False):
             f"Height change during melt ({height_change:.4f} m) "
             f"exceeds physically reasonable bounds"
             )
+    
+    rows = [] # Remove after debugging
     
     original_mass = utils.calc_mass_sum(cell)
     old_firn_depth = cell["firn_depth"] + 0
@@ -301,6 +285,21 @@ def regrid_after_melt(cell, height_change, lake=False):
     cell["meltflag"][oversaturated] = 1
     
     cell["vertical_profile"] = new_vertical_profile
+    
+    # Remove after debugging
+    new_mass = utils.calc_mass
+    rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
+                         new_mass, cell["RVf"], cell["firn_depth"], cell["lake_depth"], cell["dHdt"]])
+
+    # Remove below after debugging
+    write_header = not os.path.exists("mass_assert_debug.csv")
+    with open("mass_assert_debug.csv", 'a', newline='') as csvfile:
+        writer = csv.writer(csvfile)
+        fieldnames = ["row", "column", "day", "timestep", "original mass", "new mass", "firn depth",
+                      "lake_depth", "RVf", "dHdt"]
+        if write_header:
+            writer.writerow(fieldnames)
+        writer.writerows(rows)
 
     assert abs(utils.calc_mass_sum(cell) - original_mass) < 1.5 * 10**-7
 
