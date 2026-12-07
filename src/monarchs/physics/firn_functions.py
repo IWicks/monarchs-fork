@@ -266,14 +266,14 @@ def regrid_after_melt(cell, height_change, lake=False):
             diff = new_mass - original_mass
             if not (abs(diff) < 1.5e-7):
                 rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], original_mass,
-                                     new_mass, cell["RVf"], cell["firn_depth"], cell["lake_depth"], height_change])
+                                     new_mass, cell["firn_depth"], cell["lake_depth"], height_change])
             
                 # Remove below after debugging
                 write_header = not os.path.exists("mass_assert_debug.csv")
                 with open("mass_assert_debug.csv", 'a', newline='') as csvfile:
                     writer = csv.writer(csvfile)
                     fieldnames = ["row", "column", "day", "timestep", "original mass", "new mass", "firn depth",
-                                  "lake_depth", "RVf", "dHdt"]
+                                  "lake_depth", "dHdt"]
                     if write_header:
                         writer.writerow(fieldnames)
                     writer.writerows(rows)
