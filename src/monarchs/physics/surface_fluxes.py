@@ -86,9 +86,9 @@ def sfc_flux(
           decay_factor = 0.0
     
     if RVf == 0.0:
-        Q = 2 * (epsilon_ice * LW_in + (1 - alpha) * SW_in + Flat + Fsens)
+        Q = epsilon_ice * LW_in + (1 - alpha) * SW_in + Flat + Fsens
     else:
-        Q = 2 * (epsilon_ice * LW_in + (1 - alpha) * SW_in + Flat + Fsens + (epsilon_rock * T_rock**4 * sigma * RVf * decay_factor))
+        Q = epsilon_ice * LW_in + (1 - alpha) * SW_in + Flat + Fsens + (epsilon_rock * T_rock**4 * sigma * RVf * decay_factor)
     return Q, Flat, Fsens
 
 
