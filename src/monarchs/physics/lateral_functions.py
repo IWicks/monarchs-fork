@@ -454,8 +454,10 @@ def calc_catchment_outflow(cell, temporary_cell, water_frac, split, outflow_prop
 
 
 def move_from_lake(cell, grid, temporary_cell, temporary_neighbour, row, col, n_s_index, w_e_index, water_to_move):
+    rock_factor = (1 - cell["RVf"]) / (1 - grid[row + n_s_index][col + w_e_index]["RVf"]) # Factor to convert raw water depths into icy sub-area units
+    water_arriving = water_to_move * rock_factor # Scale the raw water depth by each donor and receiver cell pair's RVf values
     if grid[row + n_s_index][col + w_e_index]["lake"]:  # Simplest case - lake water into lake
-        temporary_neighbour['lake_depth'] += water_to_move
+        temporary_neighbour['lake_depth'] += water_arriving
 
     # In case where neighbour cell is not a lake, and is lower down, then the water moves to the
     # top of that cell
@@ -463,14 +465,14 @@ def move_from_lake(cell, grid, temporary_cell, temporary_neighbour, row, col, n_
             cell["firn_depth"] + cell["lake_depth"]
             > grid[row + n_s_index][col + w_e_index]["firn_depth"]
     ):
-        temporary_neighbour['water'][0] += water_to_move
+        temporary_neighbour['water'][0] += water_arriving
     # Otherwise we need to move it to a specific point in the neighbour cell corresponding to the
     # topmost saturated cell above the ice lens.
     else:
         move_to_index = find_nearest(
             grid[row + n_s_index][col + w_e_index]["vertical_profile"][::-1], cell["water_level"]
         )
-        temporary_neighbour['water'][move_to_index] += water_to_move
+        temporary_neighbour['water'][move_to_index] += water_arriving
 
     # Whatever outcome it was, we need to remove the moved water from the lake
     temporary_cell["lake_depth"] -= water_to_move
@@ -509,18 +511,20 @@ def move_from_ice_lens(cell, grid, temporary_cell, temporary_neighbour, split, r
         )
     else:
         move_to_index = 0
+    rock_factor = (1 - cell["RVf"]) / (1 - grid[row + n_s_index][col + w_e_index]["RVf"]) # Factor to convert raw water depths into icy sub-area units
     # We now need to update the amount of water in the initial firn column.
     # Water can only be deducted from the area above lowest_water_level.
     for idx in range(top_saturation_level, move_from_index + 1):
+        water_arriving = water_to_move * rock_factor # Scale the raw water depth by each donor and receiver cell pair's RVf values
         # If more water in cell than we can move, then subtract that amount from the current cell
         # JE - added factor of split so water is evenly moved from the bottom
         if cell["water"][idx] / (split + 1) > water_to_move:
             temporary_cell['water'][idx] -= water_to_move
             if not grid[row + n_s_index][col + w_e_index]["lake"]:
-                temporary_neighbour['water'][move_to_index] += water_to_move
+                temporary_neighbour['water'][move_to_index] += water_arriving
                 temporary_neighbour['meltflag'][move_to_index] = 1
             else:
-                temporary_neighbour['lake_depth'] += water_to_move
+                temporary_neighbour['lake_depth'] += water_arriving
             temporary_cell['saturation'][idx] = 0
             water_to_move = 0
         # Otherwise - remove all of it from that cell and go up one.
@@ -528,14 +532,10 @@ def move_from_ice_lens(cell, grid, temporary_cell, temporary_neighbour, split, r
             temporary_cell['water'][idx] -= cell["water"][idx] / (split + 1)
             water_to_move -= cell["water"][idx] / split
             if not grid[row + n_s_index][col + w_e_index]["lake"]:
-                temporary_neighbour["water"][move_to_index] += cell["water"][
-                                                                   idx
-                                                               ] / (split + 1)
+                temporary_neighbour["water"][move_to_index] += (cell["water"][idx] / (split + 1)) * rock_factor
                 temporary_neighbour['meltflag'][move_to_index] = 1
             else:
-                temporary_neighbour['lake_depth'] += cell["water"][idx] / (
-                        split + 1
-                )
+                temporary_neighbour['lake_depth'] += (cell["water"][idx] / (split + 1)) * rock_factor
             temporary_cell['saturation'][idx] = 0
     return temporary_cell, temporary_neighbour
 
@@ -761,7 +761,7 @@ def move_water(
         for col in range(0, max_grid_col):
             cell = grid[row][col]
             update_water_level(cell)
-            total_water += np.sum(cell["water"]) + cell["lake_depth"]
+            total_water += (np.sum(cell["water"]) + cell["lake_depth"]) * (1 - cell["RVf"])
 
     # Create temporary cells for our water to move in and out of. This is required so that the water all moves
     # simultaneously - kind of like in a Jacobi solver
@@ -849,7 +849,7 @@ def move_water(
             cell["lake_depth"] = np.around(temporary_cell['lake_depth'], 10)
             cell["saturation"] = temporary_cell['saturation']
             cell["meltflag"] = temporary_cell['meltflag']
-            new_water += np.sum(cell["water"]) + cell["lake_depth"]
+            new_water += (np.sum(cell["water"]) + cell["lake_depth"]) * (1 - cell["RVf"])
             if cell["valid_cell"]:
                 # Once all water has moved, update the Lfrac of each cell based on where the water now is.
                 # The water level is calculated at the beginning of the next call to move_water, and is not
