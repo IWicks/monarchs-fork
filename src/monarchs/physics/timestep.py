@@ -241,8 +241,8 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
         
     # Remove after debugging
     if debug_rows:
-        write_header = not os.path.exists(f"debug_{cell["row"]}_{cell["column"]}.csv")
-        with open(f"debug_{cell["row"]}_{cell["column"]}.csv", 'a', newline='') as csvfile:
+        write_header = not os.path.exists(f"debug_{cell['row']}_{cell['column']}.csv")
+        with open(f"debug_{cell['row']}_{cell['column']}.csv", 'a', newline='') as csvfile:
             writer = csv.writer(csvfile)
             fieldnames = ["row", "column", "day", "timestep", "lake", "lid", "v_lid", "exposed_water",
                           "lake_depth", "lid_depth", "v_lid_depth", "lake_temperature", "firn_temperature"
