@@ -70,6 +70,12 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
         raise ValueError("NaN in firn temperature")
     cell["t_step"] = 1
     cell["daily_melt"] = 0.0
+    
+    # Remove below after debugging
+    debug_cells = {(5,2), (6,2)}
+    debug_rows = []
+    is_debug = (int(cell["row"]), int(cell["column"])) in debug_cells
+    
     rows = [] # Remove after conservation testing
     
     for t_step in range(t_steps_per_day):
@@ -213,6 +219,13 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
                          mass_after, met_data["snowfall"][t_step], met_data["snow_dens"][t_step],
                          cell["rho_water"], cell["RVf"]])
         
+        # Remove after debugging
+        if is_debug:
+            debug_rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], cell["lake"],
+                               cell["lid"], cell["v_lid"], cell["exposed_water"], cell["lake_depth"],
+                               cell["lid_depth"], cell["v_lid_depth"], cell["lake_temperature"][0],
+                               cell["firn_temperature"][0], met_data["T_air"][t_step], cell["daily_melt"]])
+        
 
         cell["t_step"] += 1
         
@@ -225,6 +238,18 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
         if write_header:
             writer.writerow(fieldnames)
         writer.writerows(rows)
+        
+    # Remove after debugging
+    if debug_rows:
+        write_header = not os.path.exists(f"debug_{cell["row"]}_{cell["column"]}.csv")
+        with open(f"debug_{cell["row"]}_{cell["column"]}.csv", 'a', newline='') as csvfile:
+            writer = csv.writer(csvfile)
+            fieldnames = ["row", "column", "day", "timestep", "lake", "lid", "v_lid", "exposed_water",
+                          "lake_depth", "lid_depth", "v_lid_depth", "lake_temperature", "firn_temperature"
+                          "T_air", "daily_melt"]
+            if write_header:
+                writer.writerow(fieldnames)
+            writer.writerows(debug_rows)
 
     cell["day"] += 1
 
