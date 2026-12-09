@@ -224,7 +224,7 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
             debug_rows.append([cell["row"], cell["column"], cell["day"], cell["t_step"], cell["lake"],
                                cell["lid"], cell["v_lid"], cell["exposed_water"], cell["lake_depth"],
                                cell["lid_depth"], cell["v_lid_depth"], cell["lake_temperature"][0],
-                               cell["firn_temperature"][0], met_data["T_air"][t_step], cell["daily_melt"]])
+                               cell["firn_temperature"][0], met_data["temperature"][t_step], cell["daily_melt"]])
         
 
         cell["t_step"] += 1
