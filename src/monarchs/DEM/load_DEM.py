@@ -125,16 +125,23 @@ def export_DEM(
     # use concatenate to turn into a single vector and check all values are ok, index by [0]
     if not any(val in [False, np.nan] for val in np.ravel([top_right, top_left, bottom_right, bottom_left])):
         custom_bbox = True
-        projected_raster = input_raster.rio.reproject("EPSG:4326")
+        corners = [bottom_left, bottom_right, top_right, top_left]
+        corner_lons = np.array([corner[1] for corner in corners])
+        # if the box crosses 180 degrees, use longitudes from 0 to 360 so that it is contiguous
+        if np.ptp(corner_lons) > 180:
+            latlon_crs = "+proj=longlat +datum=WGS84 +lon_wrap=180 +no_defs"
+            corner_lons = corner_lons % 360
+        else:
+            latlon_crs = "EPSG:4326"
+        projected_raster = input_raster.rio.reproject(latlon_crs)
         # we need to transform our bounding box coordinates to the EPSG:3031 projection, then back again
         # into lat/long.
         from matplotlib.path import Path
         import xarray as xr
-        corners = [bottom_left, bottom_right, top_right, top_left]
-        lon_min, lon_max = min([corner[1] for corner in corners]), max([corner[1] for corner in corners])
+        lon_min, lon_max = min(corner_lons), max(corner_lons)
         lat_min, lat_max = min([corner[0] for corner in corners]), max([corner[0] for corner in corners])
         subset_raster = projected_raster.rio.clip_box(minx=lon_min, miny=lat_min, maxx=lon_max, maxy=lat_max,
-                                                   crs="EPSG:4326")
+                                                   crs=latlon_crs)
         heights = subset_raster.values[0]
         lat_subset = subset_raster.y.values
         lon_subset = subset_raster.x.values
@@ -163,8 +170,15 @@ def export_DEM(
     nans = np.where(np.isnan(heights))
     heights[nans] = 999
     new_heights_interpolated = interpolate_DEM(heights, num_points)
-    lat_interp = interpolate_DEM(newlats, num_points)
-    lon_interp = interpolate_DEM(newlons, num_points)
+    if custom_bbox:
+        lat_interp = interpolate_DEM(newlats, num_points)
+        lon_interp = interpolate_DEM(newlons, num_points)
+        # back to -180 to 180 if the box crossed 180 degrees
+        lon_interp = np.where(lon_interp > 180, lon_interp - 360, lon_interp)
+    else:
+        x = np.linspace(input_raster.x.values[0], input_raster.x.values[-1], num_points)
+        y = np.linspace(input_raster.y.values[0], input_raster.y.values[-1], num_points)
+        lon_interp, lat_interp = transformer.transform(*np.meshgrid(x, y))
     if np.size(lat_interp) > 1 and np.size(lon_interp) > 1:
         dx, dy = get_xy_distance(lat_interp, lon_interp)
     else:
@@ -217,12 +231,12 @@ def get_xy_distance(latitudes, longitudes):
     # Compute dy (North-South size of each grid cell in metres)
     lat1_dy = lat_grid[:-1, :]  # Take all but last row
     lat2_dy = lat_grid[1:, :]  # Take all but first row
-    dy_metres = geod.inv(lon_grid[:-1, :], lat1_dy, lon_grid[:-1, :], lat2_dy)[-1]
+    dy_metres = geod.inv(lon_grid[:-1, :], lat1_dy, lon_grid[1:, :], lat2_dy)[-1]
 
     # Compute dx (East-West size of each grid cell in metres)
     lon1_dx = lon_grid[:, :-1]  # Take all but last column
     lon2_dx = lon_grid[:, 1:]  # Take all but first column
-    dx_metres = geod.inv(lon1_dx, lat_grid[:, :-1], lon2_dx, lat_grid[:, :-1])[-1]
+    dx_metres = geod.inv(lon1_dx, lat_grid[:, :-1], lon2_dx, lat_grid[:, 1:])[-1]
 
     # Convert dx/dy to full-sized arrays by padding (so they match raster size)
     dy_metres = np.pad(dy_metres, ((0, 1), (0, 0)), mode='edge')  # Pad last row
