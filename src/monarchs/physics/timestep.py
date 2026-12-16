@@ -86,7 +86,6 @@ def timestep_loop(cell, dt, met_data, T_rock_data, t_steps_per_day, toggle_dict)
             cell["lid"] = False
         if cell["v_lid_depth"] == 0:
             cell["v_lid"] = False
-        dz = cell["firn_depth"] / cell["vert_grid"]
         if snowfall_toggle:
             cell["rho"] = (
                 cell["Sfrac"] * cell["rho_ice"] + cell["Lfrac"] * cell["rho_water"]
