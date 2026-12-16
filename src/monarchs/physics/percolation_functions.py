@@ -232,7 +232,7 @@ def calc_saturation(cell, v_lev_in, dz_box, end=False):
     if Lfrac_max < 0:
         Lfrac_max = 0
     if cell["Lfrac"][v_lev] > Lfrac_max:
-        excess_water = cell["Lfrac"][v_lev] - Lfrac_max
+        excess_water = (cell["Lfrac"][v_lev] - Lfrac_max) * dz_box[v_lev]
         cell["Lfrac"][v_lev] = Lfrac_max
         if not end:
             cell["saturation"][v_lev] = 1
@@ -241,10 +241,10 @@ def calc_saturation(cell, v_lev_in, dz_box, end=False):
 
         if excess_water > 0:
             while v_lev > 0:
-                cell["Lfrac"][v_lev] = cell["Lfrac"][v_lev] + excess_water
+                cell["Lfrac"][v_lev] = cell["Lfrac"][v_lev] + excess_water / dz_box[v_lev]
                 Lfrac_max = 1 - cell["Sfrac"][v_lev]
                 if cell["Lfrac"][v_lev] > Lfrac_max:
-                    excess_water = cell["Lfrac"][v_lev] - Lfrac_max
+                    excess_water = (cell["Lfrac"][v_lev] - Lfrac_max) * dz_box[v_lev]
                     cell["Lfrac"][v_lev] = Lfrac_max
                     if not end:
                         cell["saturation"][v_lev] = 1
@@ -256,7 +256,7 @@ def calc_saturation(cell, v_lev_in, dz_box, end=False):
                 else:
                     break
             if v_lev <= 0:
-                cell["Lfrac"][0] = cell["Lfrac"][0] + excess_water
+                cell["Lfrac"][0] = cell["Lfrac"][0] + excess_water / dz_box[0]
                 Lfrac_max = 1 - cell["Sfrac"][0]
                 if cell["Lfrac"][0] > Lfrac_max:
                     cell["exposed_water"] = True
